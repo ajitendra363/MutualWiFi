@@ -17,6 +17,8 @@ Har task complete hone par checkbox tick karo. Agla phase tab shuru karo jab us 
 
 **Exit check:** clean checkout se har contributor development environment chala sake aur CI basic checks pass kare.
 
+**Status:** Phase 0 complete. GitHub Actions ne Windows aur Ubuntu checks pass kiye. `main` branch par dono checks required hain. Repository abhi public hai, kyunki GitHub Free private repositories par branch protection enable nahi karta.
+
 ## Phase 1: Requirements aur UX
 
 - [x] Roles likho: resource owner, paired device, temporary guest, local administrator.
@@ -27,7 +29,9 @@ Har task complete hone par checkbox tick karo. Agla phase tab shuru karo jab us 
 - [x] Accessibility: keyboard-only desktop use, screen-reader labels, text scaling aur color contrast include karo.
 - [x] Decide karo ki Files app integration iOS MVP mein chahiye ya iOS app ke andar browse karna pehle kaafi hai.
 
-**Exit check:** har screen ka user action, success state aur error state documented ho.
+**Exit check:** har screen ka user action, success state aur error state documented ho. **Passed:** `docs/UI_SPEC.md` mein desktop/mobile screen-state map, roles, permission wording, recovery paths aur iOS Files integration decision documented hain.
+
+**Status:** Phase 1 documentation complete. Actual keyboard/screen-reader/device-scale review needs a runnable UI prototype and is tracked with UI implementation; it is not claimed as a completed usability test.
 
 ## Aaj ka setup progress
 
@@ -38,10 +42,10 @@ Har task complete hone par checkbox tick karo. Agla phase tab shuru karo jab us 
 - [x] Phase 1 ke user flows, error states, permissions, desktop/mobile wireframes aur accessibility rules docs/UI_SPEC.md mein likhe gaye.
 - [x] Rust stable toolchain install hua. Rust workspace formatting aur offline compile check pass hue.
 - [x] Android SDK aur JDK available hain. Android Studio bundled JDK 25, SDK platform android-37.0, build-tools 36.0.0 aur adb mili.
-- [ ] Git remote set karke branch protection aur CI ka pehla live run enable karo.
-- [ ] UX checklist ko actual prototype par review karo.
+- [x] Git remote set karke branch protection aur CI ka pehla live run enable karo.
+- [ ] UX checklist ko actual prototype par review karo (UI prototype banne ke baad).
 
-Phase 1 documentation complete hai. Local Windows/Android development setup, Rust workspace aur CI workflow ready hain. Phase 0 ka remaining infrastructure item Git remote aur branch protection hai. iOS ke liye Mac/Xcode planning phase-specific dependency hai.
+Phase 0 aur Phase 1 documentation complete hain. Local Windows/Android development setup, Rust workspace aur hosted CI ready hain. iOS ke liye Mac/Xcode Phase 7 ki dependency hai. Phase 1 UX checklist ka hands-on review UI prototype banne ke baad hoga.
 
 ## Phase 2: Protocol aur security design
 
@@ -156,4 +160,4 @@ Phase 1 documentation complete hai. Local Windows/Android development setup, Rus
 
 ## Current starting point
 
-Pehle Phase 0 se shuru karo. Purane SFTP prototype ko release product mat samjho. Architecture decisions ke liye `ARCHITECTURE.md` dekho. Har phase ka code, tests, review aur artifact complete hone ke baad hi us phase ko done mark karo.
+Phase 0 aur Phase 1 complete hain. Agla kaam Phase 2 ka protocol and security design hai. Architecture decisions ke liye `ARCHITECTURE.md` dekho. Har phase ka code, tests, review aur artifact complete hone ke baad hi us phase ko done mark karo.

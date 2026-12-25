@@ -32,8 +32,8 @@ Cross-platform local file sharing for Windows, Linux, Android and iOS.
 
 ## Setup status
 
-Phase 0 decisions, folder scaffold and starter CI are ready. Git is initialized on main. Git, Node/npm, Rust stable, Visual Studio C++ tools, Android Studio, its JDK and Android SDK are available. The shared Rust crate passes formatting and offline compilation checks. GitHub Actions runs project checks and compiles the Rust crate on Windows and Linux. There is no GitHub remote yet, so a hosted CI run and branch protection are pending. A Mac/Xcode environment remains necessary for the later iOS build phase.
+Phase 0 setup is complete. Git, Node/npm, Rust stable, Visual Studio C++ tools, Android Studio, its JDK and Android SDK are available. The project is connected to GitHub and hosted CI passes on Windows and Linux. The `main` branch requires both CI jobs. The repository is public because GitHub Free does not provide branch protection for private repositories. A Mac/Xcode environment is needed for the later iOS build phase.
 
-Phase 1 requirements, permissions, core flows, error states, platform wireframes and accessibility rules are documented in docs/UI_SPEC.md. The UX review checklist still needs review against actual interface prototypes.
+Phase 1 requirements, roles, permissions, screen actions, success and error states, platform wireframes, accessibility rules and the iOS Files integration decision are documented in docs/UI_SPEC.md. Hands-on keyboard, screen-reader and text-scaling review remains for when a runnable UI prototype exists.
 
 See PROJECT_TODO.md for current completion status and the next setup actions.

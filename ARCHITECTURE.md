@@ -86,4 +86,4 @@ Default is no access. Read-only requires explicit approval. Delete is never infe
 
 ## Existing workspace status
 
-The workspace currently contains experimental Python/Tk desktop and web server code and a Windows SFTP prototype. These are prototypes, not the four-platform product described here. SFTP is a different protocol and Windows File Explorer does not natively browse it. Treat the HTTPS API and this document as the direction for the cross-platform product. Do not treat the SFTP prototype as the final architecture.
+Phase 0 setup and Phase 1 requirements/UX documentation are complete. The repository contains the project plan, architecture and UI specification, starter Rust workspace and hosted CI workflow. The shared protocol crate is still a scaffold; network protocol and security behavior begin in Phase 2 after the design is reviewed. No installable desktop or mobile application has been implemented yet.
