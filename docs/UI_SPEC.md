@@ -71,6 +71,39 @@ Use one product identity on all platforms, then use the platform's normal contro
 - Host stops: show which transfers ended and leave originals and committed files in place.
 - Host busy or port unavailable: offer another private interface or port for owner review. Do not fall back to a public interface.
 
+## Screen-by-screen action and state map
+
+Every screen has a visible next action in its empty, waiting, success and failure states. Keep permission-gated controls hidden or disabled with a short explanation.
+
+| Screen | Main user action | Success state | Empty / waiting state | Error state and next action |
+|---|---|---|---|---|
+| Desktop Home | Start sharing or connect to a device | Sharing card shows selected network, folder count and connected devices | Sharing off explains that nothing is available until a folder is selected; no devices offers Pair a device | Host start failure names the issue and offers retry or network settings |
+| Select folder | Pick a folder with the native picker | Selected folder name and location summary appear for confirmation | Picker cancellation returns to Home without changing shares | Unavailable or unreadable folder explains the issue and offers another folder |
+| Share settings | Choose devices, duration and permissions, then start | Share appears in the dashboard with granted access summary | No devices explains that the share can be prepared while waiting for pairing | Invalid grant or host failure preserves the draft and offers correction or retry |
+| Pairing request | Owner reviews device and requested access; approve or reject | Device appears with only the explicitly granted permissions | No pending requests says new requests will appear here | Expired request explains expiry and lets the peer request again |
+| Connect / fingerprint | Scan QR or enter connection code; compare fingerprint | Verified host opens a pairing request flow | Camera unavailable offers manual code entry; waiting screen says approval is pending | Fingerprint mismatch stops connection and tells user to verify with the owner; never offer trust-on-IP |
+| Device list / details | Inspect access or revoke a device | Updated access summary or a revoked confirmation is shown | No approved devices offers pairing guidance | Revoke failure keeps the prior state visible and offers retry; stale sessions are not reported as revoked |
+| Remote file browser | Navigate, select, copy, download or upload | Breadcrumb and file list update; transfer queue confirms queued items | Empty folder explains it contains no visible items; no granted folders explains access is awaiting owner | Network loss preserves selection and offers reconnect; access removal explains that owner approval is needed |
+| Transfer queue | Monitor, cancel or retry a transfer | Completed items show destination and integrity-checked completion | No transfers says files will appear here after an action | Failure names the item and reason, preserves the source, and offers retry when safe |
+| Text editor | Edit and save with the shown version | Saved state shows updated version and time | Loading state identifies the file and can be cancelled | Version conflict keeps the draft and offers Reload, Save as a copy, or permitted Replace |
+| Android / iOS Home | Scan/connect or share a folder | Shows nearby approved devices and current host state | No devices or shares gives one direct next action | Permission denial explains the needed system permission and links to the relevant setting when available |
+| Mobile document picker | Select a folder or file through the OS picker | Selected location and granted duration are summarized | Picker cancellation leaves the app unchanged | Expired or revoked URI access asks user to select the location again |
+| Mobile files / transfers | Browse, select, transfer or cancel | Results and progress are announced and visible | Empty folder or queue explains the next action | Network/background interruption reports whether retry is safe and preserves local drafts |
+| Settings / activity | Review network, accessibility, and recent actions | Changes show a saved confirmation; activity shows a human-readable result | No activity explains that sharing actions will appear here | Invalid or unavailable setting retains the previous value and shows how to recover |
+
+### iOS Files integration decision
+
+The iOS MVP browses selected locations inside Mutual Wi-Fi using the native document picker and security-scoped bookmarks. A Files app network location / File Provider extension is deferred until a separate prototype validates provider lifecycle, background behavior and review requirements. This keeps the first iOS client aligned with documented iOS limits.
+
+### Permission roles
+
+| Role | Can do | Cannot do by default |
+|---|---|---|
+| Resource owner | Select local roots, start/stop host, approve devices, grant/revoke per-share permissions, inspect activity | Expose unselected roots or grant access implicitly |
+| Paired device | Browse and operate only within its explicit per-share grants | Access other shares, elevate its own grants, or continue after revocation |
+| Temporary guest | Use a specifically invited, time-limited grant if enabled later | Pair indefinitely or receive access to other devices/shares |
+| Local administrator | Change local host/network settings and manage local app state | Bypass the resource owner's per-share approval model |
+
 ## Windows desktop wireframe
 
 ```text
