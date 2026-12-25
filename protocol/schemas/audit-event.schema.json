@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/audit-event.schema.json",
+  "title": "AuditEvent",
+  "description": "Structured security audit event schema. Secrets, tokens, pairing codes, file contents, and absolute host paths are forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "timestamp",
+    "request_id",
+    "action",
+    "actor_type",
+    "outcome"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "pattern": "^aud_[A-Za-z0-9_-]{12,64}$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "request_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" },
+    "action": {
+      "type": "string",
+      "enum": [
+        "host.started",
+        "host.stopped",
+        "pairing.requested",
+        "pairing.approved",
+        "pairing.rejected",
+        "pairing.expired",
+        "device.revoked",
+        "session.refreshed",
+        "session.logout",
+        "auth.failed",
+        "share.created",
+        "share.updated",
+        "share.removed",
+        "grant.updated",
+        "grant.removed",
+        "file.listed",
+        "file.read",
+        "file.uploaded",
+        "file.modified",
+        "file.renamed",
+        "file.deleted",
+        "revision.restored",
+        "transfer.committed",
+        "transfer.cancelled",
+        "transfer.failed",
+        "path.rejected"
+      ]
+    },
+    "actor_type": {
+      "type": "string",
+      "enum": ["owner", "paired_device", "unauthenticated_peer", "system"]
+    },
+    "actor_device_id": { "type": ["string", "null"], "pattern": "^dev_[A-Za-z0-9_-]{12,64}$" },
+    "target_share_id": { "type": ["string", "null"], "pattern": "^shr_[A-Za-z0-9_-]{12,64}$" },
+    "target_logical_path": { "type": ["string", "null"], "maxLength": 1024 },
+    "outcome": {
+      "type": "string",
+      "enum": ["allowed", "denied", "failed", "completed", "cancelled"]
+    },
+    "reason_code": { "type": ["string", "null"], "maxLength": 64 },
+    "bytes_transferred": { "type": ["integer", "null"], "minimum": 0 }
+  }
+}

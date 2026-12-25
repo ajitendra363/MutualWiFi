@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/pairing.schema.json",
+  "title": "PairingModels",
+  "description": "Request and status response schemas for Mutual Wi-Fi v1 pairing.",
+  "type": "object",
+  "$defs": {
+    "PairingRequestCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pairing_code", "device_name", "platform"],
+      "properties": {
+        "pairing_code": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "description": "One-time QR secret or manual Crockford Base32 pairing code. Never logged."
+        },
+        "device_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Untrusted display name sanitized before rendering."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["windows", "linux", "android", "ios"]
+        }
+      }
+    },
+    "PairingStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "status", "expires_at"],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^pair_[A-Za-z0-9_-]{12,64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "expired", "cancelled"]
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "device_id": {
+          "type": "string",
+          "pattern": "^dev_[A-Za-z0-9_-]{12,64}$"
+        },
+        "access_token": {
+          "type": "string",
+          "minLength": 32,
+          "description": "Issued exactly once when status transitions to approved."
+        },
+        "refresh_token": {
+          "type": "string",
+          "minLength": 32,
+          "description": "Issued exactly once when status transitions to approved."
+        },
+        "access_token_expires_in": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
+        },
+        "refresh_token_expires_in": {
+          "type": "integer",
+          "minimum": 3600
+        }
+      }
+    }
+  }
+}

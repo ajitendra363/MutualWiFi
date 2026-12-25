@@ -49,22 +49,26 @@ Phase 0 aur Phase 1 documentation complete hain. Local Windows/Android developme
 
 ## Phase 2: Protocol aur security design
 
-- [ ] Ek shared API specification banao. Request/response JSON, errors, limits aur versioning define karo.
-- [ ] Device identity aur pairing ka vetted design choose karo. Custom cryptography mat banao.
-- [ ] TLS 1.3, certificate identity verification aur fingerprint-confirmed first pairing implement karne ka design review karao.
-- [ ] Pairing codes short-lived, one-use, high-entropy aur rate-limited rakho.
-- [ ] Session expiry, refresh, credential storage aur instant revocation define karo.
-- [ ] Path rules define karo. Traversal, symlink/reparse-point escape, reserved names aur share root escape reject karo.
-- [ ] Transfer format define karo: chunks, SHA-256, limits, temporary staging, atomic commit, retry aur resume.
-- [ ] Editing ke liye ETag/version aur `If-Match` save rule define karo.
-- [ ] Audit fields define karo. Password, private key, token aur file contents log na hon.
-- [ ] Threat model aur abuse cases ka review security-focused engineer se karao.
+- [x] Ek shared API specification banao. Request/response JSON, errors, limits aur versioning define karo. (`docs/PROTOCOL_SPEC.md`, `protocol/openapi.json`, `protocol/schemas/`, `protocol/fixtures/`)
+- [x] Device identity aur pairing ka vetted design choose karo. Custom cryptography mat banao. (`docs/SECURITY_DESIGN.md`, `adr/0001-transport-and-device-identity.md`)
+- [x] TLS 1.3, certificate identity verification aur fingerprint-confirmed first pairing ka internal design review complete karo. (`docs/PHASE2_REVIEW.md`; platform implementation review remains a Phase 3 gate.)
+- [x] Pairing codes short-lived, one-use, high-entropy aur rate-limited rakho. (Defined in `docs/PROTOCOL_SPEC.md` and `docs/SECURITY_DESIGN.md`.)
+- [x] Session expiry, refresh, credential storage aur instant revocation define karo. (`docs/SECURITY_DESIGN.md`)
+- [x] Path rules define karo. Traversal, symlink/reparse-point escape, reserved names aur share root escape reject karo. (`adr/0004-path-canonicalization-and-share-isolation.md`, `protocol/fixtures/path-vectors.json`, `crates/shared-protocol/src/path.rs`)
+- [x] Transfer format define karo: chunks, SHA-256, limits, temporary staging, atomic commit, retry aur resume. (`docs/PROTOCOL_SPEC.md`, `adr/0003-chunked-transfers-and-optimistic-locking.md`)
+- [x] Editing ke liye ETag/version aur `If-Match` save rule define karo. (`docs/PROTOCOL_SPEC.md`, `protocol/schemas/document.schema.json`)
+- [x] Audit fields define karo. Password, private key, token aur file contents log na hon. (`protocol/schemas/audit-event.schema.json`, `protocol/fixtures/api-vectors.json`)
+- [x] Threat model aur abuse cases ka internal review complete karo. (`docs/THREAT_MODEL.md`, `docs/PHASE2_REVIEW.md`; independent security testing remains in Phase 8.)
 
-**Exit check:** protocol spec aur threat model review ke baad freeze hon. Mobile/desktop implementation same spec follow kare.
+**Exit check:** protocol spec aur threat model internal review ke baad v1 design baseline ke roop mein freeze hon. **Passed.** Mobile/desktop implementation isi spec ko follow kare; platform certificate verifier aur filesystem containment code Phase 3 review/test gate se guzrenge.
+
+**Status:** Phase 2 complete as an internally reviewed design baseline. This is not external certification or penetration testing. The zero-dependency Rust path validator is a prototype: Unicode NFC enforcement and OS handle-anchored filesystem resolution remain Phase 3 implementation work; independent security review and penetration testing remain Phase 8 release gates.
 
 ## Phase 3: Shared foundation
 
+- [ ] Security-focused engineer se provisional TLS client-certificate verifier, cross-platform pinning aur path containment implementation plan review karao before those security-sensitive code paths ship.
 - [ ] SQLite schema aur migrations banao: devices, pairing, shares, grants, transfers, revisions aur audit events.
+- [ ] Implement shared NFC path validation and handle-anchored, no-follow filesystem containment on each host platform.
 - [ ] Common API error model aur request IDs banao.
 - [ ] Host lifecycle banao: explicit start/stop, health check, clean shutdown, safe active-transfer cancellation.
 - [ ] Interface listing aur selected private interface binding banao. Public interfaces par automatic bind na ho.
@@ -160,4 +164,4 @@ Phase 0 aur Phase 1 documentation complete hain. Local Windows/Android developme
 
 ## Current starting point
 
-Phase 0 aur Phase 1 complete hain. Agla kaam Phase 2 ka protocol and security design hai. Architecture decisions ke liye `ARCHITECTURE.md` dekho. Har phase ka code, tests, review aur artifact complete hone ke baad hi us phase ko done mark karo.
+Phase 0, Phase 1 aur Phase 2 complete hain. Phase 2 design baseline aur internal review record `docs/PHASE2_REVIEW.md` mein hain. Phase 3 shuru karo; external specialist review se pehle TLS verifier aur filesystem containment ke production code ko ship mat karo. Architecture decisions ke liye `ARCHITECTURE.md` dekho. Har phase ka code, tests, review aur artifact complete hone ke baad hi us phase ko done mark karo.

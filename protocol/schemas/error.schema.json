@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/error.schema.json",
+  "title": "ApiErrorEnvelope",
+  "description": "Standard error envelope returned by all Mutual Wi-Fi v1 HTTP endpoints.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error"],
+  "properties": {
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable", "request_id"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_REQUEST",
+            "PATH_INVALID",
+            "SYMLINK_FORBIDDEN",
+            "UNAUTHENTICATED",
+            "DEVICE_REVOKED",
+            "PERMISSION_DENIED",
+            "PAIRING_CODE_INVALID",
+            "PAIRING_CODE_EXPIRED",
+            "PAIRING_NOT_FOUND",
+            "RESOURCE_NOT_FOUND",
+            "CONFLICT_EXISTS",
+            "PRECONDITION_FAILED",
+            "PRECONDITION_REQUIRED",
+            "FILE_TOO_LARGE",
+            "INTEGRITY_MISMATCH",
+            "QUOTA_OR_DISK_FULL",
+            "RATE_LIMITED",
+            "HOST_STOPPING",
+            "UNSUPPORTED_PROTOCOL",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Plain-English user-safe error message without secrets or host paths."
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{8,64}$"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Optional non-sensitive structured metadata such as current_etag or retry_after_seconds."
+        }
+      }
+    }
+  }
+}

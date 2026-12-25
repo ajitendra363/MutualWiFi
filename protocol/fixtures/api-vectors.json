@@ -1,0 +1,93 @@
+{
+  "description": "Sample pairing, error, transfer, document edit, and audit event fixtures for cross-platform contract verification.",
+  "qr_payload_valid": {
+    "v": 1,
+    "fp": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "code": "BBBBBBBBBBBBBBBBBBBBBB",
+    "ep": ["192.168.1.10:47443"],
+    "exp": 1798207200,
+    "name": "Home Windows PC"
+  },
+  "pairing_request_valid": {
+    "pairing_code": "BBBBBBBBBBBBBBBBBBBBBB",
+    "device_name": "Pixel 8",
+    "platform": "android"
+  },
+  "error_envelope_permission_denied": {
+    "error": {
+      "code": "PERMISSION_DENIED",
+      "message": "You do not have permission to edit files in this folder.",
+      "retryable": false,
+      "request_id": "req_01jabc1234567890",
+      "details": {}
+    }
+  },
+  "transfer_create_valid": {
+    "share_id": "shr_01jabc1234567890",
+    "path": "docs/report.pdf",
+    "size_bytes": 5242880,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "chunk_size_bytes": 4194304,
+    "overwrite": false,
+    "client_transfer_id": "cli_trn_0001"
+  },
+  "document_response_valid": {
+    "share_id": "shr_01jabc1234567890",
+    "path": "notes/todo.md",
+    "version": 3,
+    "etag": "\"rev-3-9f86d081884c7d65\"",
+    "size_bytes": 13,
+    "modified_at": "2026-12-25T14:00:00Z",
+    "encoding": "utf-8",
+    "content": "# Todo\n- Test"
+  },
+  "document_conflict_error": {
+    "error": {
+      "code": "PRECONDITION_FAILED",
+      "message": "This file changed after you opened it. Your draft is preserved.",
+      "retryable": false,
+      "request_id": "req_01jabc1234567891",
+      "details": {
+        "current_version": 4,
+        "current_etag": "\"rev-4-0123456789abcdef\"",
+        "modified_at": "2026-12-25T14:01:00Z"
+      }
+    }
+  },
+  "document_missing_if_match_error": {
+    "error": {
+      "code": "PRECONDITION_REQUIRED",
+      "message": "Save requires the original file version.",
+      "retryable": false,
+      "request_id": "req_01jabc1234567892",
+      "details": {}
+    }
+  },
+  "audit_event_valid": {
+    "event_id": "aud_01jabc1234567890",
+    "timestamp": "2026-12-25T14:02:00Z",
+    "request_id": "req_01jabc1234567893",
+    "action": "file.modified",
+    "actor_type": "paired_device",
+    "actor_device_id": "dev_01jabc1234567890",
+    "target_share_id": "shr_01jabc1234567890",
+    "target_logical_path": "notes/todo.md",
+    "outcome": "completed",
+    "reason_code": null,
+    "bytes_transferred": 13
+  },
+  "audit_forbidden_fields": [
+    "password",
+    "passphrase",
+    "private_key",
+    "pairing_code",
+    "access_token",
+    "refresh_token",
+    "authorization",
+    "cookie",
+    "content",
+    "file_contents",
+    "local_absolute_path",
+    "host_path"
+  ]
+}

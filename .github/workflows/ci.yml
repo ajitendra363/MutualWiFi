@@ -21,18 +21,32 @@ jobs:
             'README.md',
             'ARCHITECTURE.md',
             'PROJECT_TODO.md',
-            'docs/UI_SPEC.md'
+            'docs/UI_SPEC.md',
+            'docs/PROTOCOL_SPEC.md',
+            'docs/SECURITY_DESIGN.md',
+            'docs/THREAT_MODEL.md',
+            'docs/PHASE2_REVIEW.md',
+            'protocol/openapi.json',
+            'protocol/validate_protocol.py'
           )
           foreach ($file in $requiredFiles) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
               throw "Missing required project file: $file"
             }
           }
-          $requiredDirs = @('apps/desktop', 'apps/android', 'apps/ios', 'crates', 'protocol', 'adr')
+          $requiredDirs = @('apps/desktop', 'apps/android', 'apps/ios', 'crates', 'protocol', 'protocol/schemas', 'protocol/fixtures', 'adr')
           foreach ($directory in $requiredDirs) {
             if (!(Test-Path -LiteralPath $directory -PathType Container)) {
               throw "Missing workspace directory: $directory"
             }
+          }
+      - name: Validate protocol OpenAPI, schemas, and fixtures
+        shell: pwsh
+        run: |
+          if (Get-Command python3 -ErrorAction SilentlyContinue) {
+            python3 protocol/validate_protocol.py
+          } else {
+            python protocol/validate_protocol.py
           }
       - name: Install Rust toolchain
         shell: pwsh
@@ -43,3 +57,6 @@ jobs:
       - name: Compile shared protocol workspace
         shell: pwsh
         run: cargo check --workspace --locked
+      - name: Run shared protocol unit tests
+        shell: pwsh
+        run: cargo test --workspace --locked
