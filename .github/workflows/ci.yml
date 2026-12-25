@@ -1,0 +1,45 @@
+name: Project setup checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  project-scaffold:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check project plan and workspace folders
+        shell: pwsh
+        run: |
+          $requiredFiles = @(
+            'README.md',
+            'ARCHITECTURE.md',
+            'PROJECT_TODO.md',
+            'docs/UI_SPEC.md'
+          )
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Missing required project file: $file"
+            }
+          }
+          $requiredDirs = @('apps/desktop', 'apps/android', 'apps/ios', 'crates', 'protocol', 'adr')
+          foreach ($directory in $requiredDirs) {
+            if (!(Test-Path -LiteralPath $directory -PathType Container)) {
+              throw "Missing workspace directory: $directory"
+            }
+          }
+      - name: Install Rust toolchain
+        shell: pwsh
+        run: rustup toolchain install stable --profile default
+      - name: Check Rust formatting
+        shell: pwsh
+        run: cargo fmt --all -- --check
+      - name: Compile shared protocol workspace
+        shell: pwsh
+        run: cargo check --workspace --locked
