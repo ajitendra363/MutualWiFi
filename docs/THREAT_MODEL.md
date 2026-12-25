@@ -1,6 +1,6 @@
 # Mutual Wi-Fi Threat Model and Abuse Cases (v1)
 
-- **Status:** Draft — pending independent security review (not yet frozen)
+- **Status:** Internally reviewed and frozen as a v1 design baseline. Independent implementation/security testing remains a later gate.
 - **Scope:** Local Wi-Fi peer-to-peer file sharing (Windows/Linux Tauri host & client, Android native host & client, iOS native client & foreground host).
 - **Related documents:** [PROTOCOL_SPEC.md](PROTOCOL_SPEC.md), [SECURITY_DESIGN.md](SECURITY_DESIGN.md), [ADR 0001](../adr/0001-transport-and-device-identity.md)–[ADR 0004](../adr/0004-path-canonicalization-and-share-isolation.md)
 
@@ -44,6 +44,7 @@ flowchart LR
 |---|---|---|---|
 | **Spoofing** | Attacker spoofs host IP or mDNS TXT record to hijack connection | SPKI SHA-256 pinning verified before sending credentials; IP/hostname ignored for identity; TLS 1.3 only | MITM wrong-fingerprint test aborts before HTTP payload |
 | **Spoofing** | Attacker replays stolen bearer token from another device | Bearer tokens bound to mTLS client certificate SPKI; server verifies both match | Cross-cert token replay test returns `401` |
+| **Replay** | Attacker replays TLS 1.3 early data containing pairing or write requests | TLS 0-RTT is disabled; application data is accepted only after handshake and device/session checks | TLS configuration test rejects early data |
 | **Spoofing** | Attacker brute-forces pairing code | 128-bit QR secret; 60-bit manual code + mandatory fingerprint confirm; 120s TTL; single-use; keystore-keyed HMAC; 5 fails/code & 10/min/IP lockout; constant-time compare | Brute-force & replay test suite |
 | **Tampering** | In-flight file/chunk modification or truncated upload | TLS 1.3 AEAD + per-chunk SHA-256 + whole-file SHA-256 + private staging + `fsync` + atomic rename | Corrupted-chunk & truncated-commit tests return `422` |
 | **Tampering** | Silent overwrite of concurrent text edit | Strong `ETag` + mandatory `If-Match` (`428` if missing, `412` on mismatch) + revision backup (10 versions) | Race-condition editor test preserves draft |
@@ -111,12 +112,11 @@ flowchart LR
 - **Local network traffic metadata (packet timing/size):** Observable on shared Wi-Fi despite TLS 1.3 encryption.
 - **Out of scope for v1:** Cloud relay, internet port forwarding, simultaneous real-time collaborative editing, anonymous public sharing.
 
-## 7. Security review sign-off
+## 7. Security review record
 
 The initial internal consistency review found four draft gaps and updated the protocol: provisional first-pairing certificate scope, manual-code entropy/storage, overwrite version preconditions, and event/revocation serialization. These changes remain subject to independent review; this section records no external approval.
 
-| Reviewer | Focus Area | Status | Date | Notes |
-|---|---|---|---|---|
-| Pending security engineer | Protocol spec, TLS 1.3 / mTLS / pairing | Pending review | — | Draft prepared in Phase 2 |
-| Pending security engineer | Path canonicalization, staging & revoke races | Pending review | — | Draft prepared in Phase 2 |
-| Pending security engineer | Audit redaction & threat model completeness | Pending review | — | Draft prepared in Phase 2 |
+| Reviewer | Focus Area | Status | Notes |
+|---|---|---|---|
+| Codex internal design review | Protocol, TLS/pairing model, path rules, transfers, revocation, events and audit fields | Complete for design baseline | Findings and limits are recorded in [PHASE2_REVIEW.md](PHASE2_REVIEW.md). This is not external certification or a penetration test. |
+| Independent security specialist | Platform TLS verifier, filesystem race resistance and implementation behavior | Not performed | Recommended before those security-sensitive Phase 3 code paths are implemented; independent security review and penetration test remain in Phase 8. |

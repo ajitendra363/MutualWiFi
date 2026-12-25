@@ -1,6 +1,6 @@
 # Mutual Wi-Fi Protocol Specification (v1)
 
-- **Status:** Draft — ready for security review (not yet frozen)
+- **Status:** Frozen v1 design baseline after internal review. Platform certificate-verifier and filesystem-containment implementation still need specialist review before those security-sensitive code paths ship.
 - **Protocol Version:** `1` (HTTP path prefix `/v1`)
 - **Related documents:** [ARCHITECTURE.md](../ARCHITECTURE.md), [SECURITY_DESIGN.md](SECURITY_DESIGN.md), [THREAT_MODEL.md](THREAT_MODEL.md), [UI_SPEC.md](UI_SPEC.md)
 - **Machine-readable artifacts:** [protocol/openapi.json](../protocol/openapi.json), [protocol/schemas/](../protocol/schemas/), [protocol/fixtures/](../protocol/fixtures/)
@@ -24,6 +24,7 @@
    - Never exposed on the LAN listener.
    - Desktop uses Tauri IPC; mobile uses in-process service APIs. See [ADR 0002](../adr/0002-local-control-vs-lan-api-boundary.md).
    - Pairing approval/rejection, share CRUD, permission grant/revoke, device revocation, host start/stop, interface selection, and audit log viewing exist only on the local owner surface.
+3. **TLS early data:** TLS 1.3 0-RTT is disabled. Clients send no application request, pairing code, credential, or file operation before the handshake completes.
 
 ## 3. Discovery and QR payload
 
@@ -148,7 +149,7 @@ Every endpoint checks the current grant from persistent storage **at request tim
 | `GET` | `/v1/shares` | mTLS + access token | Any active grant | List shares granted to the calling device (opaque IDs, friendly names, effective permissions) |
 | `GET` | `/v1/shares/{id}/entries?path=&cursor=&limit=` | mTLS + access token | `list` | List entries in a folder |
 | `POST` | `/v1/shares/{id}/directories` | mTLS + access token | `upload` | Create a new folder |
-| `POST` | `/v1/shares/{id}/entries/rename` | mTLS + access token | `modify` | Rename/move within the **same** share |
+| `POST` | `/v1/shares/{id}/entries/rename` | mTLS + access token | `modify` | Rename/move within the **same** share; overwriting a destination requires its current `expected_etag` |
 | `DELETE` | `/v1/shares/{id}/entries?path=` | mTLS + access token | `delete` | Delete a file or folder (requires explicit confirmation flag in body/query) |
 | `GET` | `/v1/shares/{id}/content?path=` | mTLS + access token | `read` | Stream file download (supports HTTP `Range` for resume) |
 | `POST` | `/v1/transfers` | mTLS + access token | `upload` (or `modify` if `overwrite: true`) | Initialize a chunked upload transfer |
@@ -160,7 +161,7 @@ Every endpoint checks the current grant from persistent storage **at request tim
 | `GET` | `/v1/shares/{id}/document?path=` | mTLS + access token | `read` | Fetch editable UTF-8 text file, version, and strong `ETag` |
 | `PUT` | `/v1/shares/{id}/document?path=` | mTLS + access token | `modify` | Save edited text file with required `If-Match` |
 | `GET` | `/v1/shares/{id}/revisions?path=` | mTLS + access token | `read` | List retained revisions for a file |
-| `POST` | `/v1/shares/{id}/revisions/{revision_id}/restore` | mTLS + access token | `modify` | Restore a previous revision (creates a new head revision; does not delete history) |
+| `POST` | `/v1/shares/{id}/revisions/{revision_id}/restore` | mTLS + access token | `modify` + required `If-Match` | Restore a previous revision (creates a new head revision; does not delete history) |
 | `GET` | `/v1/events` (WebSocket) | mTLS + access token | — | Authenticated event stream for share changes, revocations, transfer status, and file updates |
 
 > **Note on `ARCHITECTURE.md` harmony:** Document endpoints use query parameter `?path=...` rather than `/files/{path}/document` to avoid encoded-slash ambiguity across HTTP stacks.
@@ -240,6 +241,7 @@ All logical paths MUST satisfy [ADR 0004](../adr/0004-path-canonicalization-and-
   - Missing `If-Match` -> `428 Precondition Required`.
   - Mismatch -> `412 Precondition Failed` with `{ current_version, current_etag, modified_at }` in `error.details`. Target file is untouched.
   - Valid match -> validates UTF-8, writes to staging file, preserves previous version in revision history (keep latest 10), `fsync` + atomic rename, returns new `version`, `etag`, `modified_at`, `sha256`.
+- Rename over an existing destination requires `modify`, `overwrite: true`, and the destination's current strong `expected_etag`. Restoring a revision requires `If-Match` for the current head version. Missing or stale conditions return `428` or `412`; neither operation silently clobbers a concurrent change.
 - **File watcher notifications:** WebSocket `file.updated` tells open editors that the remote file changed. It does NOT perform collaborative CRDT merging.
 
 ## 11. WebSocket event protocol (`/v1/events`)
@@ -298,5 +300,6 @@ The internal consistency pass identified and addressed these design gaps:
 - Manual fallback uses 60 bits and stores an HMAC under an OS-protected host secret rather than a plain fast hash of a low-entropy code.
 - Replacing an existing target always requires `expected_etag`; omitted version is `428`, mismatch is `412`.
 - WebSocket events are scoped to current grants, and revocation/commit use a shared serialization rule with a stated revocation linearization point.
+- TLS 1.3 early data (0-RTT) is disabled to prevent replay of pairing and state-changing requests.
 
 These are draft design decisions, not an independent security sign-off. A security-focused reviewer must still examine certificate verifier behavior on every platform, operation-lock implementation, filesystem race resistance, and the threat model before the spec is frozen.

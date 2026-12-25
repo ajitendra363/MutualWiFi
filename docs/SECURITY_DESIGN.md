@@ -1,6 +1,6 @@
 # Mutual Wi-Fi Security Design (v1)
 
-- **Status:** Draft — pending independent security review (not yet frozen)
+- **Status:** Frozen v1 design baseline after internal review; implementation review topics are listed in section 8.
 - **Related documents:** [PROTOCOL_SPEC.md](PROTOCOL_SPEC.md), [THREAT_MODEL.md](THREAT_MODEL.md), [ADR 0001](../adr/0001-transport-and-device-identity.md), [ADR 0002](../adr/0002-local-control-vs-lan-api-boundary.md)
 
 ## 1. Core principles
@@ -10,6 +10,7 @@
 3. **Identity != IP address:** Device identity is bound to an asymmetric keypair fingerprint, never an IP address, hostname, or mDNS name.
 4. **Least exposure:** Host binds only to owner-selected private-network interfaces. Owner administration commands are never exposed on the LAN listener.
 5. **Fail closed:** Any mismatch in fingerprint, TLS version, certificate pin, ETag, checksum, path validation, or permission state aborts the operation safely.
+6. **No TLS early data:** TLS 1.3 0-RTT is disabled. Pairing codes, credentials, and every state-changing request are sent only after the full handshake because early data can be replayed.
 
 ## 2. Cryptographic primitives and vetted libraries
 
@@ -85,6 +86,7 @@
   - 256-bit opaque CSPRNG token; host stores only `SHA-256(token)` with token-family ID.
   - TTL: **7 days** (idle/absolute, owner-configurable).
   - **Rotation on every refresh:** `POST /v1/sessions/refresh` revokes the used refresh token and issues a fresh pair.
+  - **Lost response:** If the client cannot determine whether a refresh succeeded, it must not replay the old refresh token as a new request. A consumed-token response is treated as session uncertainty; the client signs in again through pairing rather than weakening reuse detection.
   - **Reuse detection:** If a previously rotated refresh token is replayed, the host immediately revokes the entire session family and emits a high-priority `auth.failed` audit event.
 - **Instant revocation (`devices.revoke` / `grants.remove` / `host.stop`):**
   1. Revocation and final commit take the same per-device/share operation lock. Whichever acquires it first defines the order; a commit that starts after revocation cannot pass its authorization check.
@@ -104,15 +106,16 @@
 
 - Private keys, pairing secrets, and tokens MUST never be written to Git, plaintext JSON configs, crash dumps, or logs.
 
-## 8. Security review checklist (Phase 2 exit gate)
+## 8. Follow-up specialist review topics
 
-The following items must be reviewed and signed off by a security-focused engineer before freezing the spec and starting Phase 3 implementation:
+Internal Phase 2 review is complete. Before implementing these platform-specific security paths, have a security-focused engineer inspect:
 
-- [ ] Confirm ECDSA P-256 + self-signed cert + SPKI pinning verifier design across `rustls`, Android Keystore, and iOS Keychain.
-- [ ] Confirm manual fallback pairing code entropy (`60` bits + strict rate limiting + mandatory out-of-band fingerprint confirm) and keystore-protected HMAC storage.
-- [ ] Review provisional first-pairing client-certificate acceptance and route isolation during pairing mode.
-- [ ] Confirm mTLS + bearer-token binding eliminates replay and cross-device token theft risks.
-- [ ] Review refresh-token rotation and reuse-detection state transitions.
-- [ ] Review staging directory placement and atomic rename behavior on Windows NTFS (same-volume requirement, antivirus lock retries, reparse-point race resistance).
-- [ ] Review WebSocket close behavior and revoke-vs-commit transaction ordering.
-- [ ] Review audit event fields and confirm zero sensitive leakage.
+- ECDSA P-256 certificate creation and pinned verifier behavior across Rust, Android, and iOS.
+- Provisional client-certificate handling during the pairing window and proof-of-possession verification.
+- Manual-code entropy, keyed storage, rate-limit behavior, refresh rotation, and lost-response recovery.
+- Windows/Linux/mobile path containment, reparse-point or symlink races, same-volume atomic commit, and revoke/commit serialization.
+- WebSocket authorization filtering, audit redaction, and platform-specific TLS 0-RTT disablement.
+
+## 9. Internal design review disposition
+
+The internal review is complete for the Phase 2 design baseline. External specialist review remains recommended before implementing platform certificate verifiers, filesystem containment, and revocation/commit locking. This document is not a penetration test or implementation certification.

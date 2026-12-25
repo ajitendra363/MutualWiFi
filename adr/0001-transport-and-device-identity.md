@@ -1,6 +1,6 @@
 # ADR 0001: Transport security and device identity
 
-- Status: Proposed (awaiting security review)
+- Status: Accepted for the internally reviewed v1 design baseline; implementation review required for platform verifiers
 - Date: 2026-12-25
 - Phase: Phase 2 (Protocol and security design)
 

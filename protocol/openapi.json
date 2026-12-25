@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Mutual Wi-Fi Peer LAN API",
-    "version": "1.0.0-draft",
+    "version": "1.0.0",
     "summary": "Local-network HTTPS (TLS 1.3 + mTLS) peer API for Mutual Wi-Fi file sharing.",
-    "description": "Draft Phase 2 specification pending independent security review. Owner administration commands (pairing approval, share CRUD, device revocation, host start/stop, audit view) are intentionally excluded from the LAN listener and documented in x-local-owner-commands."
+    "description": "Frozen v1 design baseline after internal Phase 2 review. Platform verifier and filesystem implementation review remain follow-up gates. Owner administration commands are excluded from the LAN listener and documented in x-local-owner-commands."
   },
   "servers": [
     {
@@ -334,6 +334,7 @@
       "post": {
         "operationId": "renameShareEntry",
         "summary": "Rename or move an entry within the same share (requires modify)",
+        "description": "If the destination exists and overwrite is true, expected_etag must match the destination's current strong ETag. Missing or stale ETags return 428 or 412.",
         "requestBody": {
           "required": true,
           "content": {
@@ -345,7 +346,8 @@
                 "properties": {
                   "from_path": { "type": "string", "minLength": 1, "maxLength": 1024 },
                   "to_path": { "type": "string", "minLength": 1, "maxLength": 1024 },
-                  "overwrite": { "type": "boolean", "default": false }
+                  "overwrite": { "type": "boolean", "default": false },
+                  "expected_etag": { "type": "string", "description": "Required if overwrite is true and the destination exists." }
                 }
               }
             }
@@ -355,7 +357,9 @@
           "200": { "description": "Entry renamed" },
           "400": { "$ref": "#/components/responses/ErrorResponse" },
           "403": { "$ref": "#/components/responses/ErrorResponse" },
-          "409": { "$ref": "#/components/responses/ErrorResponse" }
+          "409": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "428": { "$ref": "#/components/responses/ErrorResponse" }
         }
       }
     },
@@ -655,6 +659,9 @@
       "post": {
         "operationId": "restoreRevision",
         "summary": "Restore a previous revision as a new head version (requires modify)",
+        "parameters": [
+          { "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string" }, "description": "Strong ETag of the current head version. Prevents overwriting a newer change." }
+        ],
         "responses": {
           "200": {
             "description": "Revision restored",
@@ -665,7 +672,9 @@
             }
           },
           "403": { "$ref": "#/components/responses/ErrorResponse" },
-          "404": { "$ref": "#/components/responses/ErrorResponse" }
+          "404": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "428": { "$ref": "#/components/responses/ErrorResponse" }
         }
       }
     },

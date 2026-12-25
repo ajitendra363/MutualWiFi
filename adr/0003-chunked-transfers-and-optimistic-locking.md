@@ -1,6 +1,6 @@
 # ADR 0003: Chunked SHA-256 transfers and optimistic document locking
 
-- Status: Proposed (awaiting security review)
+- Status: Accepted for the internally reviewed v1 design baseline
 - Date: 2026-12-25
 - Phase: Phase 2 (Protocol and security design)
 

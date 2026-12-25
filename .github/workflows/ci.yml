@@ -25,6 +25,7 @@ jobs:
             'docs/PROTOCOL_SPEC.md',
             'docs/SECURITY_DESIGN.md',
             'docs/THREAT_MODEL.md',
+            'docs/PHASE2_REVIEW.md',
             'protocol/openapi.json',
             'protocol/validate_protocol.py'
           )

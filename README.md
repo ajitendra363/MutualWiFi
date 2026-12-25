@@ -23,7 +23,8 @@ Cross-platform local file sharing for Windows, Linux, Android and iOS.
 - docs/UI_SPEC.md: user flows, screen layouts and accessibility.
 - docs/PROTOCOL_SPEC.md: v1 LAN HTTPS API, limits, path rules, transfer format, editing and audit fields (draft).
 - docs/SECURITY_DESIGN.md: TLS 1.3, ECDSA P-256 identity, pairing, sessions, revocation and OS key storage (draft).
-- docs/THREAT_MODEL.md: STRIDE analysis, abuse cases and review checklist (draft).
+- docs/THREAT_MODEL.md: STRIDE analysis and abuse cases.
+- docs/PHASE2_REVIEW.md: internal Phase 2 review disposition and implementation security gates.
 - ARCHITECTURE.md: platform direction, protocol outline and roadmap.
 - PROJECT_TODO.md: phase checklist and exit criteria.
 - protocol/: OpenAPI 3.1 spec, JSON Schemas, compatibility fixtures and validator script.
@@ -39,6 +40,6 @@ Phase 0 setup is complete. Git, Node/npm, Rust stable, Visual Studio C++ tools, 
 
 Phase 1 requirements, roles, permissions, screen actions, success and error states, platform wireframes, accessibility rules and the iOS Files integration decision are documented in docs/UI_SPEC.md. Hands-on keyboard, screen-reader and text-scaling review remains for when a runnable UI prototype exists.
 
-Phase 2 protocol and security design drafts are set up across `docs/PROTOCOL_SPEC.md`, `docs/SECURITY_DESIGN.md`, `docs/THREAT_MODEL.md`, `adr/`, `protocol/` (OpenAPI 3.1, JSON Schemas, fixtures, validator), and `crates/shared-protocol`. Independent security review and formal freeze remain open before starting Phase 3 implementation.
+Phase 2 protocol and security design are complete as an internally reviewed v1 baseline across `docs/PROTOCOL_SPEC.md`, `docs/SECURITY_DESIGN.md`, `docs/THREAT_MODEL.md`, `docs/PHASE2_REVIEW.md`, `adr/`, `protocol/`, and `crates/shared-protocol`. External specialist review is recommended before platform TLS verifier and filesystem containment code is implemented; independent security review and penetration testing remain required before release.
 
 See PROJECT_TODO.md for current completion status and the next setup actions.

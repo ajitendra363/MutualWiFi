@@ -1,6 +1,6 @@
 # ADR 0004: Path canonicalization and share root isolation
 
-- Status: Proposed (awaiting security review)
+- Status: Accepted for the internally reviewed v1 design baseline; filesystem implementation review required
 - Date: 2026-12-25
 - Phase: Phase 2 (Protocol and security design)
 
