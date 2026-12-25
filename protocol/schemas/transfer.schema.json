@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/transfer.schema.json",
+  "title": "TransferModels",
+  "description": "Chunked transfer initialization, status, and commit schemas.",
+  "type": "object",
+  "$defs": {
+    "TransferCreateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["share_id", "path", "size_bytes", "sha256"],
+      "properties": {
+        "share_id": {
+          "type": "string",
+          "pattern": "^shr_[A-Za-z0-9_-]{12,64}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1073741824
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "chunk_size_bytes": {
+          "type": "integer",
+          "minimum": 1048576,
+          "maximum": 8388608
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        },
+        "expected_etag": {
+          "type": "string",
+          "pattern": "^\"[^\"]+\"$"
+        },
+        "client_transfer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{8,64}$"
+        }
+      }
+    },
+    "TransferStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transfer_id",
+        "share_id",
+        "path",
+        "direction",
+        "state",
+        "size_bytes",
+        "chunk_size_bytes",
+        "total_chunks",
+        "received_chunks",
+        "expires_at"
+      ],
+      "properties": {
+        "transfer_id": {
+          "type": "string",
+          "pattern": "^trn_[A-Za-z0-9_-]{12,64}$"
+        },
+        "share_id": {
+          "type": "string",
+          "pattern": "^shr_[A-Za-z0-9_-]{12,64}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["upload", "download"]
+        },
+        "state": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "committing", "completed", "cancelled", "failed", "expired"]
+        },
+        "size_bytes": { "type": "integer", "minimum": 0, "maximum": 1073741824 },
+        "chunk_size_bytes": { "type": "integer", "minimum": 1048576, "maximum": 8388608 },
+        "total_chunks": { "type": "integer", "minimum": 0 },
+        "received_chunks": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "uniqueItems": true
+        },
+        "etag": { "type": "string" },
+        "failure_code": { "type": ["string", "null"] },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

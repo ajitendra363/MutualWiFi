@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/share.schema.json",
+  "title": "ShareModels",
+  "description": "Share summary, permission set, and directory entry schemas.",
+  "type": "object",
+  "$defs": {
+    "PermissionSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["list", "read", "upload", "modify", "delete"],
+      "properties": {
+        "list": { "type": "boolean" },
+        "read": { "type": "boolean" },
+        "upload": { "type": "boolean" },
+        "modify": { "type": "boolean" },
+        "delete": { "type": "boolean" }
+      }
+    },
+    "ShareSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["share_id", "name", "permissions", "created_at"],
+      "properties": {
+        "share_id": {
+          "type": "string",
+          "pattern": "^shr_[A-Za-z0-9_-]{12,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "permissions": { "$ref": "#/$defs/PermissionSet" },
+        "expires_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "DirectoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path", "kind", "size_bytes", "modified_at"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "kind": { "type": "string", "enum": ["file", "directory"] },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "modified_at": { "type": "string", "format": "date-time" },
+        "etag": { "type": "string" },
+        "editable_text": { "type": "boolean" }
+      }
+    }
+  }
+}

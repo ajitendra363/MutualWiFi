@@ -49,22 +49,25 @@ Phase 0 aur Phase 1 documentation complete hain. Local Windows/Android developme
 
 ## Phase 2: Protocol aur security design
 
-- [ ] Ek shared API specification banao. Request/response JSON, errors, limits aur versioning define karo.
-- [ ] Device identity aur pairing ka vetted design choose karo. Custom cryptography mat banao.
-- [ ] TLS 1.3, certificate identity verification aur fingerprint-confirmed first pairing implement karne ka design review karao.
-- [ ] Pairing codes short-lived, one-use, high-entropy aur rate-limited rakho.
-- [ ] Session expiry, refresh, credential storage aur instant revocation define karo.
-- [ ] Path rules define karo. Traversal, symlink/reparse-point escape, reserved names aur share root escape reject karo.
-- [ ] Transfer format define karo: chunks, SHA-256, limits, temporary staging, atomic commit, retry aur resume.
-- [ ] Editing ke liye ETag/version aur `If-Match` save rule define karo.
-- [ ] Audit fields define karo. Password, private key, token aur file contents log na hon.
-- [ ] Threat model aur abuse cases ka review security-focused engineer se karao.
+- [x] Ek shared API specification banao. Request/response JSON, errors, limits aur versioning define karo. (`docs/PROTOCOL_SPEC.md`, `protocol/openapi.json`, `protocol/schemas/`, `protocol/fixtures/`)
+- [x] Device identity aur pairing ka vetted design choose karo. Custom cryptography mat banao. (`docs/SECURITY_DESIGN.md`, `adr/0001-transport-and-device-identity.md`)
+- [ ] TLS 1.3, certificate identity verification aur fingerprint-confirmed first pairing implement karne ka design review karao. (Draft ready in `docs/SECURITY_DESIGN.md`; independent review pending.)
+- [x] Pairing codes short-lived, one-use, high-entropy aur rate-limited rakho. (Defined in `docs/PROTOCOL_SPEC.md` and `docs/SECURITY_DESIGN.md`.)
+- [x] Session expiry, refresh, credential storage aur instant revocation define karo. (`docs/SECURITY_DESIGN.md`)
+- [x] Path rules define karo. Traversal, symlink/reparse-point escape, reserved names aur share root escape reject karo. (`adr/0004-path-canonicalization-and-share-isolation.md`, `protocol/fixtures/path-vectors.json`, `crates/shared-protocol/src/path.rs`)
+- [x] Transfer format define karo: chunks, SHA-256, limits, temporary staging, atomic commit, retry aur resume. (`docs/PROTOCOL_SPEC.md`, `adr/0003-chunked-transfers-and-optimistic-locking.md`)
+- [x] Editing ke liye ETag/version aur `If-Match` save rule define karo. (`docs/PROTOCOL_SPEC.md`, `protocol/schemas/document.schema.json`)
+- [x] Audit fields define karo. Password, private key, token aur file contents log na hon. (`protocol/schemas/audit-event.schema.json`, `protocol/fixtures/api-vectors.json`)
+- [ ] Threat model aur abuse cases ka review security-focused engineer se karao. (Draft ready in `docs/THREAT_MODEL.md`; independent review pending.)
 
 **Exit check:** protocol spec aur threat model review ke baad freeze hon. Mobile/desktop implementation same spec follow kare.
+
+**Status:** Phase 2 design artifacts and local validation pass are ready for review, but Phase 2 is **not complete** until an independent security-focused engineer signs off and the spec is frozen. The zero-dependency Rust path validator is a prototype: Unicode NFC enforcement and OS handle-anchored filesystem resolution remain Phase 3 implementation work.
 
 ## Phase 3: Shared foundation
 
 - [ ] SQLite schema aur migrations banao: devices, pairing, shares, grants, transfers, revisions aur audit events.
+- [ ] Implement shared NFC path validation and handle-anchored, no-follow filesystem containment on each host platform.
 - [ ] Common API error model aur request IDs banao.
 - [ ] Host lifecycle banao: explicit start/stop, health check, clean shutdown, safe active-transfer cancellation.
 - [ ] Interface listing aur selected private interface binding banao. Public interfaces par automatic bind na ho.
@@ -160,4 +163,4 @@ Phase 0 aur Phase 1 documentation complete hain. Local Windows/Android developme
 
 ## Current starting point
 
-Phase 0 aur Phase 1 complete hain. Agla kaam Phase 2 ka protocol and security design hai. Architecture decisions ke liye `ARCHITECTURE.md` dekho. Har phase ka code, tests, review aur artifact complete hone ke baad hi us phase ko done mark karo.
+Phase 0 aur Phase 1 complete hain. Phase 2 ke draft specs, schemas, ADRs, fixtures aur `shared-protocol` foundation ready hain; independent security review aur formal freeze ke baad Phase 3 shuru hoga. Architecture decisions ke liye `ARCHITECTURE.md` dekho. Har phase ka code, tests, review aur artifact complete hone ke baad hi us phase ko done mark karo.

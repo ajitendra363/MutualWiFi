@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/ws-event.schema.json",
+  "title": "WebSocketEvent",
+  "description": "Authenticated /v1/events WebSocket notification envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "type", "occurred_at", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "pattern": "^evt_[A-Za-z0-9_-]{12,64}$" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "share.updated",
+        "share.removed",
+        "grant.updated",
+        "device.revoked",
+        "transfer.progress",
+        "transfer.completed",
+        "transfer.failed",
+        "file.created",
+        "file.updated",
+        "file.deleted",
+        "host.stopping",
+        "ping",
+        "pong"
+      ]
+    },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "share_id": { "type": ["string", "null"], "pattern": "^shr_[A-Za-z0-9_-]{12,64}$" },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

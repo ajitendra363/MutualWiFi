@@ -1,0 +1,884 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mutual Wi-Fi Peer LAN API",
+    "version": "1.0.0-draft",
+    "summary": "Local-network HTTPS (TLS 1.3 + mTLS) peer API for Mutual Wi-Fi file sharing.",
+    "description": "Draft Phase 2 specification pending independent security review. Owner administration commands (pairing approval, share CRUD, device revocation, host start/stop, audit view) are intentionally excluded from the LAN listener and documented in x-local-owner-commands."
+  },
+  "servers": [
+    {
+      "url": "https://{host}:{port}",
+      "description": "Owner-selected private LAN interface only (TLS 1.3 required).",
+      "variables": {
+        "host": { "default": "192.168.1.10" },
+        "port": { "default": "47443" }
+      }
+    }
+  ],
+  "x-surface": "peer-lan",
+  "x-local-owner-commands": [
+    "host.start",
+    "host.stop",
+    "host.list_interfaces",
+    "pairing.list_requests",
+    "pairing.approve_request",
+    "pairing.reject_request",
+    "devices.list",
+    "devices.get",
+    "devices.revoke",
+    "shares.list",
+    "shares.create",
+    "shares.update",
+    "shares.delete",
+    "grants.set",
+    "grants.remove",
+    "revisions.list",
+    "revisions.restore",
+    "audit.list"
+  ],
+  "security": [
+    { "mutualTls": [], "bearerAuth": [] }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Minimal host liveness check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Host is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "protocol_version"],
+                  "properties": {
+                    "status": { "type": "string", "const": "ok" },
+                    "protocol_version": { "type": "integer", "const": 1 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/server/info": {
+      "get": {
+        "operationId": "getServerInfo",
+        "summary": "Minimal host metadata without paths or device lists",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Host public pairing hint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["protocol_version", "display_name", "pairing_active", "spki_fingerprint"],
+                  "properties": {
+                    "protocol_version": { "type": "integer", "const": 1 },
+                    "display_name": { "type": "string", "maxLength": 64 },
+                    "pairing_active": { "type": "boolean" },
+                    "spki_fingerprint": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pairing/requests": {
+      "post": {
+        "operationId": "createPairingRequest",
+        "summary": "Submit a pairing request with a one-time pairing code",
+        "description": "During pairing mode, TLS may accept an unknown client certificate provisionally after proof of private-key possession. This identity is restricted to pairing request/status/cancel routes and is not trusted until local owner approval. With pairing mode disabled, unknown certificates are rejected.",
+        "security": [{ "mutualTls": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PairingRequestCreate" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Pairing request queued for owner approval",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PairingStatus" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "410": { "$ref": "#/components/responses/ErrorResponse" },
+          "429": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/pairing/requests/{id}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "get": {
+        "operationId": "getPairingRequestStatus",
+        "summary": "Poll own pairing request status and receive initial tokens once",
+        "security": [{ "mutualTls": [] }],
+        "responses": {
+          "200": {
+            "description": "Pairing status",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PairingStatus" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "delete": {
+        "operationId": "cancelPairingRequest",
+        "summary": "Cancel own pending pairing request",
+        "security": [{ "mutualTls": [] }],
+        "responses": {
+          "204": { "description": "Pairing request cancelled" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/sessions/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "summary": "Rotate refresh token and issue a new access token",
+        "security": [{ "mutualTls": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["refresh_token"],
+                "properties": {
+                  "refresh_token": { "type": "string", "minLength": 32 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rotated tokens",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SessionTokens" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/sessions/logout": {
+      "post": {
+        "operationId": "logoutSession",
+        "summary": "Invalidate the current session tokens",
+        "responses": {
+          "204": { "description": "Logged out" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares": {
+      "get": {
+        "operationId": "listGrantedShares",
+        "summary": "List shares granted to the calling paired device",
+        "responses": {
+          "200": {
+            "description": "Granted shares",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["shares"],
+                  "properties": {
+                    "shares": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ShareSummary" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/entries": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "get": {
+        "operationId": "listShareEntries",
+        "summary": "List directory entries inside a granted share (requires list)",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "default": "", "maxLength": 1024 }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 200 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Directory entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["share_id", "path", "entries"],
+                  "properties": {
+                    "share_id": { "type": "string" },
+                    "path": { "type": "string" },
+                    "entries": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/DirectoryEntry" }
+                    },
+                    "next_cursor": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteShareEntry",
+        "summary": "Delete a file or directory (requires delete)",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 1024 }
+          },
+          {
+            "name": "recursive",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean", "default": false }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Entry deleted" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/directories": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "post": {
+        "operationId": "createDirectory",
+        "summary": "Create a new folder inside a granted share (requires upload)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1, "maxLength": 1024 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Directory created" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/entries/rename": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "post": {
+        "operationId": "renameShareEntry",
+        "summary": "Rename or move an entry within the same share (requires modify)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from_path", "to_path"],
+                "properties": {
+                  "from_path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                  "to_path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                  "overwrite": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Entry renamed" },
+          "400": { "$ref": "#/components/responses/ErrorResponse" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/content": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "get": {
+        "operationId": "downloadShareContent",
+        "summary": "Stream file bytes (requires read; supports single HTTP Range)",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 1024 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full file stream",
+            "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "206": {
+            "description": "Partial file range stream",
+            "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/transfers": {
+      "post": {
+        "operationId": "createTransfer",
+        "summary": "Initialize a chunked upload transfer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TransferCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transfer initialized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransferStatus" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" },
+          "413": { "$ref": "#/components/responses/ErrorResponse" },
+          "507": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "get": {
+        "operationId": "listTransfers",
+        "summary": "List active and recent transfers for the calling device",
+        "responses": {
+          "200": {
+            "description": "Transfer list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["transfers"],
+                  "properties": {
+                    "transfers": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/TransferStatus" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transfers/{id}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "get": {
+        "operationId": "getTransferStatus",
+        "summary": "Query transfer progress and received chunk indices",
+        "responses": {
+          "200": {
+            "description": "Transfer status",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransferStatus" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/transfers/{id}/chunks/{index}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" },
+        {
+          "name": "index",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "integer", "minimum": 0 }
+        },
+        {
+          "name": "X-Chunk-SHA256",
+          "in": "header",
+          "required": true,
+          "schema": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      ],
+      "put": {
+        "operationId": "uploadTransferChunk",
+        "summary": "Upload a single bounded chunk (idempotent)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": { "type": "string", "format": "binary" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Chunk verified and staged" },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "422": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/transfers/{id}/commit": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "post": {
+        "operationId": "commitTransfer",
+        "summary": "Verify SHA-256, re-check permissions, and atomically commit upload",
+        "responses": {
+          "200": {
+            "description": "Transfer committed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransferStatus" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "409": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "422": { "$ref": "#/components/responses/ErrorResponse" },
+          "507": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/transfers/{id}/cancel": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" }
+      ],
+      "post": {
+        "operationId": "cancelTransfer",
+        "summary": "Cancel a transfer and remove staged temporary data",
+        "responses": {
+          "200": {
+            "description": "Transfer cancelled",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransferStatus" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/document": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" },
+        {
+          "name": "path",
+          "in": "query",
+          "required": true,
+          "schema": { "type": "string", "minLength": 1, "maxLength": 1024 }
+        }
+      ],
+      "get": {
+        "operationId": "getDocument",
+        "summary": "Open an editable UTF-8 text file with version and strong ETag (requires read)",
+        "responses": {
+          "200": {
+            "description": "Document content and version",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DocumentResponse" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "413": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      },
+      "put": {
+        "operationId": "saveDocument",
+        "summary": "Save a UTF-8 text file with required If-Match optimistic concurrency check (requires modify)",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DocumentSaveRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Document saved",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DocumentSaveResponse" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "412": { "$ref": "#/components/responses/ErrorResponse" },
+          "428": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/revisions": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" },
+        {
+          "name": "path",
+          "in": "query",
+          "required": true,
+          "schema": { "type": "string", "minLength": 1, "maxLength": 1024 }
+        }
+      ],
+      "get": {
+        "operationId": "listRevisions",
+        "summary": "List retained committed revisions for a file (requires read)",
+        "responses": {
+          "200": {
+            "description": "Revision list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["revisions"],
+                  "properties": {
+                    "revisions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["revision_id", "version", "etag", "size_bytes", "created_at"],
+                        "properties": {
+                          "revision_id": { "type": "string" },
+                          "version": { "type": "integer", "minimum": 1 },
+                          "etag": { "type": "string" },
+                          "size_bytes": { "type": "integer", "minimum": 0 },
+                          "created_at": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/shares/{id}/revisions/{revision_id}/restore": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ResourceId" },
+        {
+          "name": "revision_id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" }
+        }
+      ],
+      "post": {
+        "operationId": "restoreRevision",
+        "summary": "Restore a previous revision as a new head version (requires modify)",
+        "responses": {
+          "200": {
+            "description": "Revision restored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DocumentSaveResponse" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/ErrorResponse" },
+          "404": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "operationId": "subscribeEvents",
+        "summary": "Upgrade to authenticated WebSocket event stream",
+        "responses": {
+          "101": { "description": "Switching Protocols to WebSocket" },
+          "401": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "mutualTls": {
+        "type": "mutualTLS",
+        "description": "TLS 1.3 client certificate pinned to the approved device SPKI SHA-256."
+      },
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Short-lived opaque session access token bound to the mTLS device identity."
+      }
+    },
+    "parameters": {
+      "ResourceId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" }
+      }
+    },
+    "responses": {
+      "ErrorResponse": {
+        "description": "Standard Mutual Wi-Fi error envelope",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ApiErrorEnvelope" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "message", "retryable", "request_id"],
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "retryable": { "type": "boolean" },
+              "request_id": { "type": "string" },
+              "details": { "type": "object", "additionalProperties": true }
+            }
+          }
+        }
+      },
+      "PairingRequestCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pairing_code", "device_name", "platform"],
+        "properties": {
+          "pairing_code": { "type": "string", "minLength": 8, "maxLength": 64 },
+          "device_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "platform": { "type": "string", "enum": ["windows", "linux", "android", "ios"] }
+        }
+      },
+      "PairingStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "status", "expires_at"],
+        "properties": {
+          "request_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "approved", "rejected", "expired", "cancelled"] },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "device_id": { "type": "string" },
+          "access_token": { "type": "string" },
+          "refresh_token": { "type": "string" },
+          "access_token_expires_in": { "type": "integer" },
+          "refresh_token_expires_in": { "type": "integer" }
+        }
+      },
+      "SessionTokens": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["access_token", "refresh_token", "access_token_expires_in", "refresh_token_expires_in"],
+        "properties": {
+          "access_token": { "type": "string" },
+          "refresh_token": { "type": "string" },
+          "access_token_expires_in": { "type": "integer" },
+          "refresh_token_expires_in": { "type": "integer" }
+        }
+      },
+      "PermissionSet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["list", "read", "upload", "modify", "delete"],
+        "properties": {
+          "list": { "type": "boolean" },
+          "read": { "type": "boolean" },
+          "upload": { "type": "boolean" },
+          "modify": { "type": "boolean" },
+          "delete": { "type": "boolean" }
+        }
+      },
+      "ShareSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["share_id", "name", "permissions", "created_at"],
+        "properties": {
+          "share_id": { "type": "string" },
+          "name": { "type": "string" },
+          "permissions": { "$ref": "#/components/schemas/PermissionSet" },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "DirectoryEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path", "kind", "size_bytes", "modified_at"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "kind": { "type": "string", "enum": ["file", "directory"] },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "modified_at": { "type": "string", "format": "date-time" },
+          "etag": { "type": "string" },
+          "editable_text": { "type": "boolean" }
+        }
+      },
+      "TransferCreateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["share_id", "path", "size_bytes", "sha256"],
+        "properties": {
+          "share_id": { "type": "string" },
+          "path": { "type": "string" },
+          "size_bytes": { "type": "integer", "minimum": 0, "maximum": 1073741824 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "chunk_size_bytes": { "type": "integer", "minimum": 1048576, "maximum": 8388608 },
+          "overwrite": { "type": "boolean", "default": false },
+          "expected_etag": {
+            "type": "string",
+            "description": "Required when overwrite is true and the target exists. The server returns 428 if absent and 412 if stale."
+          },
+          "client_transfer_id": { "type": "string" }
+        }
+      },
+      "TransferStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["transfer_id", "share_id", "path", "direction", "state", "size_bytes", "chunk_size_bytes", "total_chunks", "received_chunks", "expires_at"],
+        "properties": {
+          "transfer_id": { "type": "string" },
+          "share_id": { "type": "string" },
+          "path": { "type": "string" },
+          "direction": { "type": "string", "enum": ["upload", "download"] },
+          "state": { "type": "string" },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "chunk_size_bytes": { "type": "integer" },
+          "total_chunks": { "type": "integer", "minimum": 0 },
+          "received_chunks": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+          "etag": { "type": "string" },
+          "failure_code": { "type": ["string", "null"] },
+          "expires_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "DocumentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["share_id", "path", "version", "etag", "size_bytes", "modified_at", "encoding", "content"],
+        "properties": {
+          "share_id": { "type": "string" },
+          "path": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 },
+          "etag": { "type": "string" },
+          "size_bytes": { "type": "integer", "minimum": 0, "maximum": 10485760 },
+          "modified_at": { "type": "string", "format": "date-time" },
+          "encoding": { "type": "string", "const": "utf-8" },
+          "content": { "type": "string" }
+        }
+      },
+      "DocumentSaveRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["encoding", "content"],
+        "properties": {
+          "encoding": { "type": "string", "const": "utf-8" },
+          "content": { "type": "string" }
+        }
+      },
+      "DocumentSaveResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["share_id", "path", "version", "etag", "size_bytes", "sha256", "modified_at"],
+        "properties": {
+          "share_id": { "type": "string" },
+          "path": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 },
+          "etag": { "type": "string" },
+          "size_bytes": { "type": "integer", "minimum": 0, "maximum": 10485760 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "modified_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

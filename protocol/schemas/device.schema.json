@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/device.schema.json",
+  "title": "DeviceModels",
+  "description": "Paired device metadata schema (local owner view).",
+  "type": "object",
+  "$defs": {
+    "DeviceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_id",
+        "device_name",
+        "platform",
+        "spki_fingerprint",
+        "short_fingerprint",
+        "status",
+        "paired_at"
+      ],
+      "properties": {
+        "device_id": { "type": "string", "pattern": "^dev_[A-Za-z0-9_-]{12,64}$" },
+        "device_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "platform": { "type": "string", "enum": ["windows", "linux", "android", "ios"] },
+        "spki_fingerprint": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+        "short_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$"
+        },
+        "status": { "type": "string", "enum": ["approved", "revoked"] },
+        "paired_at": { "type": "string", "format": "date-time" },
+        "last_seen_at": { "type": ["string", "null"], "format": "date-time" },
+        "revoked_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    }
+  }
+}

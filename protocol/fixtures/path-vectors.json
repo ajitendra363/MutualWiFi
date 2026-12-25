@@ -1,0 +1,47 @@
+{
+  "description": "Cross-platform logical path validation test vectors (Windows, Linux, Android, iOS). All platforms must enforce identical rules.",
+  "valid_allow_empty": [
+    ""
+  ],
+  "valid": [
+    "notes.txt",
+    "docs/2026/project-plan.md",
+    "photos/IMG_001.JPG",
+    "code/main.rs",
+    "folder/sub.folder/file_v2.tar.gz",
+    "archive/con_notes.txt",
+    "archive/my.con",
+    "café/résumé.txt"
+  ],
+  "invalid": [
+    { "path": "/etc/passwd", "reason": "leading_slash" },
+    { "path": "docs/", "reason": "trailing_slash" },
+    { "path": "docs//file.txt", "reason": "empty_segment" },
+    { "path": "../secret.txt", "reason": "parent_traversal" },
+    { "path": "docs/../secret.txt", "reason": "parent_traversal" },
+    { "path": "docs/./file.txt", "reason": "dot_segment" },
+    { "path": ".", "reason": "dot_segment" },
+    { "path": "..", "reason": "parent_traversal" },
+    { "path": "docs\\file.txt", "reason": "backslash_separator" },
+    { "path": "C:file.txt", "reason": "drive_or_colon" },
+    { "path": "C:/Windows/System32", "reason": "drive_or_colon" },
+    { "path": "notes.txt:ads_stream", "reason": "alternate_data_stream" },
+    { "path": "CON", "reason": "windows_reserved_name" },
+    { "path": "con.txt", "reason": "windows_reserved_name" },
+    { "path": "docs/NUL.md", "reason": "windows_reserved_name" },
+    { "path": "PRN", "reason": "windows_reserved_name" },
+    { "path": "AUX.json", "reason": "windows_reserved_name" },
+    { "path": "COM1", "reason": "windows_reserved_name" },
+    { "path": "LPT9.log", "reason": "windows_reserved_name" },
+    { "path": "bad?.txt", "reason": "forbidden_character" },
+    { "path": "bad*.txt", "reason": "forbidden_character" },
+    { "path": "bad<name>.txt", "reason": "forbidden_character" },
+    { "path": "bad|name.txt", "reason": "forbidden_character" },
+    { "path": "bad\"name.txt", "reason": "forbidden_character" },
+    { "path": "trailing.", "reason": "trailing_dot_or_space" },
+    { "path": "trailing ", "reason": "trailing_dot_or_space" },
+    { "path": "dir /file.txt", "reason": "trailing_dot_or_space" },
+    { "path": "file\u0000name.txt", "reason": "control_character" },
+    { "path": "line\nbreak.txt", "reason": "control_character" }
+  ]
+}

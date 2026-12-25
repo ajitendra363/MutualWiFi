@@ -38,7 +38,7 @@ Use TLS 1.3 and platform-supported device key storage. Do not invent a cryptogra
 - Shares: GET /v1/shares, POST /v1/shares, PATCH /v1/shares/{id}, DELETE /v1/shares/{id}
 - Files: GET /v1/shares/{id}/entries?path=..., GET /v1/shares/{id}/content?path=...
 - Transfers: POST /v1/transfers, PUT /v1/transfers/{id}/chunks/{index}, POST /v1/transfers/{id}/commit, POST /v1/transfers/{id}/cancel
-- Editing: GET /v1/shares/{id}/files/{path}/document returns content, ETag and version. PUT saves with If-Match for optimistic conflict detection.
+- Editing: GET /v1/shares/{id}/document?path=... returns content, ETag and version. PUT saves with If-Match for optimistic conflict detection.
 - Events: authenticated WebSocket /v1/events reports share changes, device status and transfer progress. It reports file change notifications. It does not imply collaborative multi-cursor editing.
 
 Use opaque resource IDs and relative paths below an authorized share root. Reject traversal, links that escape the root, reserved device paths and writes through unapproved shares. Do not expose local absolute paths, tokens or file contents in logs.
@@ -86,4 +86,4 @@ Default is no access. Read-only requires explicit approval. Delete is never infe
 
 ## Existing workspace status
 
-Phase 0 setup and Phase 1 requirements/UX documentation are complete. The repository contains the project plan, architecture and UI specification, starter Rust workspace and hosted CI workflow. The shared protocol crate is still a scaffold; network protocol and security behavior begin in Phase 2 after the design is reviewed. No installable desktop or mobile application has been implemented yet.
+Phase 0 setup and Phase 1 requirements/UX documentation are complete. Phase 2 draft artifacts are in place: `docs/PROTOCOL_SPEC.md`, `docs/SECURITY_DESIGN.md`, `docs/THREAT_MODEL.md`, ADRs in `adr/`, OpenAPI 3.1 + JSON Schemas + fixtures in `protocol/`, and zero-dependency shared protocol types and path validator tests in `crates/shared-protocol`. Independent security review and formal spec freeze are still pending before Phase 3 implementation begins. No installable desktop or mobile application has been implemented yet.

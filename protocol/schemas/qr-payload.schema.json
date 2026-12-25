@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mutualwifi.app/schemas/v1/qr-payload.schema.json",
+  "title": "QrPairingPayload",
+  "description": "Parsed fields of a mutualwifi://pair QR code URI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "fp", "code", "ep", "exp"],
+  "properties": {
+    "v": { "type": "integer", "const": 1 },
+    "fp": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "Full 32-byte host SPKI SHA-256 digest in unpadded base64url."
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22}$",
+      "description": "128-bit single-use pairing secret in unpadded base64url."
+    },
+    "ep": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": { "type": "string", "minLength": 3, "maxLength": 255 },
+      "description": "Candidate private-network host:port endpoints."
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "UTC Unix expiry timestamp in seconds."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Untrusted display hint for host device name."
+    }
+  }
+}
